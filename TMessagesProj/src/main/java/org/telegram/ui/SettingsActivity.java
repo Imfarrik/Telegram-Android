@@ -1,5 +1,6 @@
 package org.telegram.ui;
 
+import org.telegram.messenger.HiddenAccounts;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.replaceSingleTag;
 import static org.telegram.messenger.LocaleController.formatString;
@@ -725,7 +726,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated() && currentAccount != a) {
+            if (UserConfig.isAccountListed(a) && currentAccount != a) {
                 accountNumbers.add(a);
             }
         }
@@ -777,6 +778,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     getMessagesController().removeSuggestion(0, "VALIDATE_PASSWORD");
                 }
             ));
+            items.add(UItem.asShadow(null));
+        }
+
+        if (HiddenAccounts.isHidden(currentAccount)) {
+            items.add(SettingCell.Factory.of(ID_HIDDEN_ACCOUNT, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.msg_secret, getString(R.string.HiddenAccountSettings)));
             items.add(UItem.asShadow(null));
         }
 
@@ -875,6 +881,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             presentFragment(fragment);
         }
     }
+
+    private static final int ID_HIDDEN_ACCOUNT = 90;
 
     private void onClick(UItem item, View view, int position, float x, float y) {
         if (item.object instanceof TLRPC.TL_attachMenuBot) {
@@ -1000,6 +1008,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
             case 27: {
                 presentFragment(new HeaderSettingsActivity());
+                break;
+            }
+            case ID_HIDDEN_ACCOUNT: {
+                presentSettingFragment(new HiddenAccountSettingsActivity(currentAccount));
                 break;
             }
         }

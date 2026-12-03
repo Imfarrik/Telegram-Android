@@ -34,12 +34,12 @@ public class LauncherIconController {
     }
 
     public enum LauncherIcon {
-        DEFAULT("DefaultIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconDefault),
-        VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
-        AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
-        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),
-        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, true),
-        NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, true);
+        DEFAULT("DefaultIcon", R.mipmap.ic_launcher_glass_background, R.mipmap.ic_launcher_glass_foreground, R.string.AppIconDefault),
+        SKY("SkyIcon", R.mipmap.ic_launcher_sky_background, R.mipmap.ic_launcher_sky_foreground, R.string.AppIconSky),
+        WHITE("WhiteIcon", R.mipmap.ic_launcher_white_background, R.mipmap.ic_launcher_white_foreground, R.string.AppIconWhite),
+        INSIDE("InsideIcon", R.mipmap.ic_launcher_inside_background, R.mipmap.ic_launcher_inside_foreground, R.string.AppIconInside),
+        SYSTEM("SystemIcon", R.mipmap.ic_launcher_system_background, R.mipmap.ic_launcher_system_foreground, R.string.AppIconSystem),
+        GRAPHITE("GraphiteIcon", R.mipmap.ic_launcher_graphite_background, R.mipmap.ic_launcher_graphite_foreground, R.string.AppIconGraphite);
 
         public final String key;
         public final int background;

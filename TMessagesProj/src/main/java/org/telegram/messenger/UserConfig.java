@@ -231,6 +231,36 @@ public class UserConfig extends BaseController {
         });
     }
 
+    /** Whether the account is logged in and may be shown in account lists (it is not a closed hidden account). */
+    public static boolean isAccountListed(int num) {
+        return isValidAccount(num) && HiddenAccounts.isVisible(num);
+    }
+
+    /** Number of logged in accounts that may be shown in account lists. */
+    public static int getListedAccountsCount() {
+        int count = 0;
+        for (int a = 0; a < MAX_ACCOUNT_COUNT; a++) {
+            if (isAccountListed(a)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /** First logged in account that is not hidden, else the first logged in account, else -1. */
+    public static int getFirstAvailableAccount() {
+        final int visible = HiddenAccounts.getFirstVisibleAccount();
+        if (visible >= 0) {
+            return visible;
+        }
+        for (int a = 0; a < MAX_ACCOUNT_COUNT; a++) {
+            if (getInstance(a).isClientActivated()) {
+                return a;
+            }
+        }
+        return -1;
+    }
+
     public static boolean isValidAccount(int num) {
          return num >= 0 && num < UserConfig.MAX_ACCOUNT_COUNT && getInstance(num).isClientActivated();
     }
@@ -461,6 +491,7 @@ public class UserConfig extends BaseController {
 
     public void clearConfig() {
         getPreferences().edit().clear().apply();
+        HiddenAccounts.remove(currentAccount);
 
         sharingMyLocationUntil = 0;
         lastMyLocationShareTime = 0;

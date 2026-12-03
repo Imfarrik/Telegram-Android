@@ -1,5 +1,6 @@
 package org.telegram.ui.Components;
 
+import org.telegram.messenger.HiddenAccounts;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
@@ -1096,6 +1097,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
 
     protected void processDone(boolean fingerprint) {
         if (dismissing || getVisibility() != VISIBLE) return;
+        int hiddenAccount = -1;
         if (!fingerprint) {
             if (SharedConfig.passcodeRetryInMs > 0) {
                 return;
@@ -1110,7 +1112,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                 onPasscodeError();
                 return;
             }
-            if (!SharedConfig.checkPasscode(password)) {
+            if (!SharedConfig.checkPasscode(password) && (hiddenAccount = isAppLock() ? HiddenAccounts.findAccountByCode(password, true) : -1) < 0) {
                 SharedConfig.increaseBadPasscodeTries();
                 if (SharedConfig.passcodeRetryInMs > 0) {
                     checkRetryTextView();
@@ -1144,6 +1146,9 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
         setOnTouchListener(null);
         if (delegate != null) {
             delegate.didAcceptedPassword(this);
+        }
+        if (hiddenAccount >= 0) {
+            HiddenAccounts.open(hiddenAccount);
         }
 
         hide(true);

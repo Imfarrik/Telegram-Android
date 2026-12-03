@@ -40,6 +40,15 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
                 break;
             }
         }
+        // No premium-only icons in this build: preview the first alternate icons instead.
+        for (LauncherIconController.LauncherIcon icon : LauncherIconController.LauncherIcon.values()) {
+            if (icons.size() >= 3) {
+                break;
+            }
+            if (icon != LauncherIconController.LauncherIcon.DEFAULT && !icons.contains(icon)) {
+                icons.add(icon);
+            }
+        }
 
         if (icons.size() < 3) {
             FileLog.e(new IllegalArgumentException("There should be at least 3 premium icons!"));

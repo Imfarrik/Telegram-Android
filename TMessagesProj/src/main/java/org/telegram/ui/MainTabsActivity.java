@@ -1,5 +1,6 @@
 package org.telegram.ui;
 
+import org.telegram.messenger.HiddenAccounts;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
@@ -365,6 +366,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_CONTACTS].setOnLongClickListener(this::openContactsSelector);
         tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
         tabs[INDEX_PROFILE].setOnLongClickListener(this::openAccountSelector);
+        tabs[INDEX_SETTINGS].setOnLongClickListener(this::openAccountSelector);
+        setupHiddenAccountHold(tabs[INDEX_PROFILE]);
+        setupHiddenAccountHold(tabs[INDEX_SETTINGS]);
 
         tabsView.addTabToIgnoreClick(tabs[INDEX_CHATS]);
         tabsView.addTabToIgnoreClick(tabs[INDEX_NEWS]);
@@ -640,12 +644,52 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
     }
 
+    private static final long HIDDEN_ACCOUNT_HOLD_MS = 2000;
+    private ItemOptions accountSelectorOptions;
+
+    /** Holding the tab for 2 seconds opens the hidden account code screen (on top of the account selector, if it opened). */
+    private void setupHiddenAccountHold(View tab) {
+        final Runnable onHold = () -> {
+            if (accountSelectorOptions != null) {
+                // the menu took over the touch from the tab, so only it knows whether the finger is still down
+                if (!accountSelectorOptions.isSourceTouchDown()) {
+                    return;
+                }
+                accountSelectorOptions.dismiss();
+                accountSelectorOptions = null;
+            }
+            try {
+                tab.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+            } catch (Exception ignore) {
+            }
+            presentFragment(new HiddenAccountCodeActivity(HiddenAccountCodeActivity.MODE_OPEN, currentAccount));
+        };
+        tab.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    AndroidUtilities.cancelRunOnUIThread(onHold);
+                    AndroidUtilities.runOnUIThread(onHold, HIDDEN_ACCOUNT_HOLD_MS);
+                    break;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (event.getX() < 0 || event.getY() < 0 || event.getX() > v.getWidth() || event.getY() > v.getHeight()) {
+                        AndroidUtilities.cancelRunOnUIThread(onHold);
+                    }
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    AndroidUtilities.cancelRunOnUIThread(onHold);
+                    break;
+            }
+            return false;
+        });
+    }
+
     public boolean openAccountSelector(View button) {
         final ArrayList<Integer> accountNumbers = new ArrayList<>();
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated()) {
+            if (UserConfig.isAccountListed(a)) {
                 accountNumbers.add(a);
             }
         }
@@ -677,11 +721,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     freeAccounts -= (UserConfig.MAX_ACCOUNT_COUNT - UserConfig.MAX_ACCOUNT_DEFAULT_COUNT);
                 }
                 if (freeAccounts > 0 && availableAccount != null) {
-                    presentFragment(new LoginActivity(availableAccount));
+                    presentFragment(new HiddenAccountTypeActivity(availableAccount));
                 } else if (!UserConfig.hasPremiumOnAccounts()) {
                     showDialog(new LimitReachedBottomSheet(this, getContext(), TYPE_ACCOUNTS, currentAccount, null));
                 }
             });
+        }
+
+        // always there and always asks for a code, so it tells nothing about whether hidden accounts exist
+        o.add(R.drawable.msg_limit_accounts, getString(R.string.HiddenAccountSwitch), () ->
+            presentFragment(new HiddenAccountCodeActivity(HiddenAccountCodeActivity.MODE_OPEN, currentAccount)));
+
+        if (HiddenAccounts.getUnlockedAccount() == currentAccount) {
+            o.add(R.drawable.msg_secret, getString(R.string.HiddenAccountClose), HiddenAccounts::lock);
         }
 
         if (BuildConfig.DEBUG_PRIVATE_VERSION) {
@@ -710,7 +762,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final ShapeDrawable bg = Theme.createRoundRectDrawable(dp(28), getThemedColor(Theme.key_windowBackgroundWhite));
         bg.getPaint().setShadowLayer(dp(6), 0, dp(1), Theme.multAlpha(0xFF000000, 0.15f));
         o.setScrimViewBackground(bg);
+        // the menu replaces the tab's touch listener while it follows the finger: put the hold back once it closes
+        o.setOnDismiss(() -> {
+            if (accountSelectorOptions == o) {
+                accountSelectorOptions = null;
+            }
+            setupHiddenAccountHold(button);
+        });
         o.show();
+        accountSelectorOptions = o;
 
         HintsController.Hint.AccountSwitchHint.doNotShowAgain();
 

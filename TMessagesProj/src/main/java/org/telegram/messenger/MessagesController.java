@@ -14250,13 +14250,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         if (shouldHandle) {
             if (UserConfig.selectedAccount == currentAccount) {
-                int account = -1;
-                for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-                    if (UserConfig.getInstance(a).isClientActivated()) {
-                        account = a;
-                        break;
-                    }
-                }
+                int account = UserConfig.getFirstAvailableAccount();
                 if (account != -1) {
                     UserConfig.selectedAccount = account;
                     UserConfig.getInstance(0).saveConfig(false);

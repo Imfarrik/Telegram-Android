@@ -8,6 +8,7 @@
 
 package org.telegram.ui;
 
+import org.telegram.messenger.HiddenAccounts;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.replaceArrows;
 import static org.telegram.messenger.AndroidUtilities.replaceSingleTag;
@@ -494,6 +495,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         super();
         currentAccount = account;
         newAccount = true;
+        HiddenAccounts.clearPending(account);
+    }
+
+    /** Logs into a new account that will be hidden on this device with the given setup. */
+    public LoginActivity setHiddenSetup(HiddenAccounts.Setup setup) {
+        HiddenAccounts.setPending(currentAccount, setup);
+        return this;
     }
 
     public LoginActivity changeEmail(Runnable onFinishCallback) {
@@ -1712,6 +1720,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             MessagesController.getInstance(currentAccount).putDialogsEndReachedAfterRegistration();
         }
         MediaDataController.getInstance(currentAccount).loadStickersByEmojiOrName(AndroidUtilities.STICKERS_PLACEHOLDER_PACK_NAME, false, true);
+        HiddenAccounts.commitPending(currentAccount);
 
         needFinishActivity(afterSignup, res.setup_password_required, res.otherwise_relogin_days);
     }

@@ -2119,6 +2119,11 @@ public class ItemOptions {
         });
     }
 
+    /** Whether the finger whose long press opened the menu is still down (the menu follows it until it lifts). */
+    public boolean isSourceTouchDown() {
+        return hoverReleaseListener != null;
+    }
+
     private void clearHoverListener() {
         cancelHover();
         if (hoverReleaseListener != null && scrimView != null) {
